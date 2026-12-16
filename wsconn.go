@@ -88,13 +88,20 @@ func (w *wsWrapper) setupDeadline() {
 		if err := w.conn.SetReadDeadline(time.Now().Add(PingWaitDuration)); err != nil {
 			return err
 		}
-		return w.conn.SetWriteDeadline(time.Now().Add(PingWaitDuration))
+		return w.refreshWriteDeadline()
 	})
 	w.conn.SetPongHandler(func(string) error {
 		if err := w.conn.SetReadDeadline(time.Now().Add(PingWaitDuration)); err != nil {
 			return err
 		}
-		return w.conn.SetWriteDeadline(time.Now().Add(PingWaitDuration))
+		return w.refreshWriteDeadline()
 	})
 
+}
+
+func (w *wsWrapper) refreshWriteDeadline() error {
+	// SetWriteDeadline shares the connection's write state with WriteMessage.
+	w.Lock()
+	defer w.Unlock()
+	return w.conn.SetWriteDeadline(time.Now().Add(PingWaitDuration))
 }
